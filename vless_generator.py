@@ -125,16 +125,23 @@ echo "[1/4] Installing necessary packages..."
 apt-get update -y
 apt-get install -y curl jq openssl
 
-echo "[2/4] Installing Xray-core..."
+echo "[2/5] Optimizing Network with TCP BBR..."
+cat << 'EOF' >> /etc/sysctl.conf
+net.core.default_qdisc=fq
+net.ipv4.tcp_congestion_control=bbr
+EOF
+sysctl -p
+
+echo "[3/5] Installing Xray-core..."
 bash -c "$(curl -L https://github.com/XTLS/Xray-install/raw/main/install-release.sh)" @ install
 
-echo "[3/4] Setting up configuration..."
+echo "[4/5] Setting up configuration..."
 cat << 'EOF' > /usr/local/etc/xray/config.json
 {config_json}
 EOF
 
 if [ "{data['security']}" = "tls" ]; then
-    echo "[4/4] Generating self-signed certificate for TLS..."
+    echo "[5/5] Generating self-signed certificate for TLS..."
     openssl req -newkey rsa:2048 -nodes -keyout /usr/local/etc/xray/private.key \\
       -x509 -days 3650 -out /usr/local/etc/xray/cert.crt \\
       -subj "/C=US/ST=State/L=City/O=Organization/CN=localhost" \\
